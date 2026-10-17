@@ -23,5 +23,10 @@ effects:
   "Moon Stone": { effect: rotate, angle: 180, ease: 1.5, duration: 20 }
   "Sun Stone":  { effect: rotate, angle: 90, ease: 1.5, duration: 20 }
   # slow continuous spin instead: { effect: rotate, angle: 0, spin: 20, duration: 15 }
+  # wrapping scroll: the picture slides and wraps around. speed is in window widths per second (negative = other way)
+  "Town Map":   { effect: scroll, axis: horizontal, speed: 0.15, ease: 1.5, duration: 20 }
+  "Old Rod":    { effect: scroll, axis: vertical, speed: -0.12, ease: 1.5, duration: 20 }
+  "Good Rod":   { effect: scroll, axis: both, speed: 0.1, ease: 1.5, duration: 20 }
+  # static split instead: { effect: scroll, axis: horizontal, speed: 0, offset: 0.5, duration: 15 }
   "Full Heal":  { effect: cleanse }                       # removes everything active
   # "Antidote": { effect: cleanse, only: [reverse_controls] }   # targeted cleanse

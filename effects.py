@@ -13,6 +13,7 @@ from overlay import OverlayWidget, exclude_from_capture
 from pip_effect import PipEffect
 from pip_video import PipVideoEffect
 from rotate import RotateEffect
+from scroll import ScrollEffect
 from video import VideoEffect
 from zoom import ZoomEffect
 
@@ -102,6 +103,7 @@ REGISTRY = {
     "invert": InvertEffect,
     "zoom": ZoomEffect,
     "rotate": RotateEffect,
+    "scroll": ScrollEffect,
     "pip": PipEffect,
     "video": VideoEffect,
     "pip_video": PipVideoEffect,

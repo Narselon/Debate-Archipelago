@@ -29,3 +29,46 @@ def test_rotated_fit_scale():
     assert abs(rotated_fit_scale(960, 720, 180, 960, 720) - 1) < 1e-9
     assert abs(rotated_fit_scale(960, 720, 90, 960, 720) - 0.75) < 1e-9     # 4:3 on its side letterboxes
     assert rotated_fit_scale(500, 500, 45, 500, 500) < 0.75                 # diagonal needs ~0.707
+
+
+from viewmath import ScrollPath, parse_axis, tile_origins  # noqa: E402
+import pytest  # noqa: E402
+
+
+def test_parse_axis():
+    assert parse_axis("horizontal") == (True, False)
+    assert parse_axis("V") == (False, True)
+    assert parse_axis("both") == (True, True)
+    with pytest.raises(ValueError):
+        parse_axis("sideways")
+
+
+def test_tile_origins_wrap():
+    assert tile_origins(0.0, 800) == [0.0]                         # aligned: one copy is enough
+    assert tile_origins(0.25, 800) == [-600.0, 200.0]              # two copies cover the window
+    assert tile_origins(1.25, 800) == tile_origins(0.25, 800)      # wraps every whole width
+    assert tile_origins(-0.25, 800) == [-200.0, 600.0]
+
+
+def run_path(path, total, dt=0.016):
+    t, out = 0.0, []
+    while t < total:
+        out.append(path.step(t, total - t, dt))
+        t += dt
+    out.append(path.step(total, 0.0, dt))
+    return out
+
+
+def test_scroll_path_speed_and_clean_finish():
+    vals = run_path(ScrollPath(speed=0.2, offset=0.0, ease=0), 5.0)
+    assert abs(vals[-1] - 1.0) < 0.02                              # 0.2 widths/s for 5 s, no easing
+    vals = run_path(ScrollPath(speed=0.15, offset=0.0, ease=1.5), 20.0)
+    assert abs(vals[-1] - round(vals[-1])) < 1e-9                  # ends on a whole width: picture lines up
+    steps = [abs(b - a) for a, b in zip(vals, vals[1:])]
+    assert max(steps) < 0.01                                       # never jumps (0.15 w/s * 16 ms = 0.0024)
+
+
+def test_scroll_path_static_offset_eases_in_and_back():
+    vals = run_path(ScrollPath(speed=0.0, offset=0.5, ease=1.5), 10.0)
+    assert vals[0] == 0.0 and abs(max(vals) - 0.5) < 1e-6
+    assert abs(vals[-1] - round(vals[-1])) < 1e-9                  # glides to the nearest whole width (0.5 -> 0 or 1)
