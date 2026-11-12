@@ -14,6 +14,7 @@ from pip_effect import PipEffect
 from pip_video import PipVideoEffect
 from rotate import RotateEffect
 from scroll import ScrollEffect
+from speed import SpeedDownEffect, SpeedUpEffect
 from video import VideoEffect
 from zoom import ZoomEffect
 
@@ -104,6 +105,8 @@ REGISTRY = {
     "zoom": ZoomEffect,
     "rotate": RotateEffect,
     "scroll": ScrollEffect,
+    "speed_up": SpeedUpEffect,
+    "speed_down": SpeedDownEffect,
     "pip": PipEffect,
     "video": VideoEffect,
     "pip_video": PipVideoEffect,

@@ -1,6 +1,7 @@
 game: "Ocarina of Time"
 window_match: { process: "EmuHawk.exe" }
 input: gamepad
+base_speed: 100
 limits: { max_concurrent: 2, max_duration: 45 }
 reverse_controls:
   # Assumes the emulator maps N64 C-buttons to the right stick (common). Adjust to your bindings.

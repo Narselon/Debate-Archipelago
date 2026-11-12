@@ -6,12 +6,12 @@ import logging
 import sys
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QApplication, QWidget
 
 log = logging.getLogger("overlay.window")
 
 
-def prepare(widget, translucent: bool = True, click_through: bool = True) -> None:
+def prepare(widget, translucent: bool = True, click_through: bool = True, layer: int | None = None) -> None:
     """Call before show().
     On Windows both translucency and Qt's WindowTransparentForInput make the window 'layered', and Windows
     refuses to hide layered windows from screen capture (SetWindowDisplayAffinity error 8). So windows that
@@ -25,6 +25,26 @@ def prepare(widget, translucent: bool = True, click_through: bool = True) -> Non
     widget.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
     if translucent:
         widget.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    # stacking layer: 0 picture effects (scroll, rotate) < 1 video < 2 PiP < 3 everything else (blinds)
+    widget.overlay_layer = layer if layer is not None else (3 if translucent else 1)
+
+
+_last_order = None
+
+
+def restack() -> None:
+    """Keep overlays in layer order whatever order the effects started in. Only touches the windows when
+    the set of visible overlays changed."""
+    global _last_order
+    ws = sorted((w for w in QApplication.topLevelWidgets()
+                 if getattr(w, "overlay_layer", None) is not None and w.isVisible()),
+                key=lambda w: w.overlay_layer)
+    order = tuple((id(w), w.overlay_layer) for w in ws)
+    if order == _last_order:
+        return
+    _last_order = order
+    for w in ws:          # lowest first, so the highest layer ends up on top
+        w.raise_()
 
 
 def exclude_from_capture(widget, log_failure: bool = False) -> bool:
@@ -75,6 +95,11 @@ def exclude_when_ready(widget, on_done, delays_ms=(0, 50, 100, 200, 400, 800)) -
 
 
 class OverlayWidget(QWidget):
-    def __init__(self, translucent: bool = True, click_through: bool = True):
+    def __init__(self, translucent: bool = True, click_through: bool = True, layer: int | None = None):
         super().__init__()
-        prepare(self, translucent, click_through)
+        prepare(self, translucent, click_through, layer)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        exclude_when_ready(self, lambda ok: None)      # overlays never appear in each other's captures
+        QTimer.singleShot(0, restack)

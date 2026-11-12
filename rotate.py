@@ -12,7 +12,7 @@ from viewmath import envelope, rotated_fit_scale
 
 class _RotateWidget(OverlayWidget):
     def __init__(self):
-        super().__init__(translucent=False, click_through=False)
+        super().__init__(translucent=False, click_through=False, layer=0)
         self.frame = None
         self.theta = 0.0
 

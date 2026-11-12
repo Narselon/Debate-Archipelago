@@ -39,6 +39,9 @@ Pass if the "retry helper" rows say `hidden in capture: yes`. Paste the table to
 | Scroll sideways | `python main.py --game $G --test-item "Town Map"` | the picture slides right and wraps around (whatever leaves one side re-enters the other), eases in/out, and lines up exactly at the end with no snap; controls unchanged |
 | Scroll vertical / diagonal | `... --test-item "Old Rod"` then `"Good Rod"` | slides up (negative speed) / diagonally; smooth at 60 fps even though the game copy refreshes at 30 |
 | Static split | entry with `speed: 0, offset: 0.5` | picture cut in half and swapped left/right for the duration, then eases back |
+| Layering | `... --test-item "Town Map,Poke Doll"` then again as `"Poke Doll,Town Map"` | in both orders the blinds are drawn on top of the scrolling picture and don't scroll with it (blinds > PiP > video > scroll/rotate) |
+| PiP bounce | `... --test-item "Hyper Potion"` | small live copy drifts away from the corner and bounces off the game window's edges, smoothly, never leaving the window |
+| Zoom bounce | `... --test-item "Poke Flute"` | zoomed view pans around the game window and bounces off its edges; eases in/out as normal, desktop normal afterwards |
 | PiP | `python main.py --game $G --test-item "Super Potion"` | mirrored live copy in bottom-right, **not** a tunnel of itself; follows the emulator window if dragged |
 | PiP variants | edit the YAML entry: `mode: flip`, `corner: tl`, `scale: 0.5`, `delay: 3` | flipped / moved / bigger / copy lags ~3s behind the game |
 | Video | `python main.py --game $G --test-item "Escape Rope"` | clip covers the game, plays with sound, ends when the clip ends, emulator keeps keyboard focus |
@@ -72,6 +75,29 @@ This path is the least tested. If an emulator ignores injected keys, tell me whi
 
 **In the emulator**: BizHawk > Config > Controllers, bind to the virtual pad (X2), load the ROM, fire the effect,
 confirm menus and movement are reversed. Super Metroid's profile only swaps A/B by default (gentle).
+
+## 4b. Emulator speed (BizHawk only)
+`speed_up` / `speed_down` work by writing the wanted speed to `state/bizhawk_speed.txt`; a small Lua script inside
+BizHawk reads it and sets the emulator speed. One-time setup per BizHawk session:
+1. Start the overlay (`python main.py --game $G --test-item "Rare Candy"` is fine). The log prints the script path
+   (`lua/trap_overlay_speed.lua`; regenerated on every start).
+2. In BizHawk: **Tools > Lua Console > Script > Open Script...** and pick it. The console prints
+   `Trap overlay speed bridge running`.
+3. Check the bridge without any effect: `python tools/speed_check.py` should say `script: running`. Then
+   `python tools/speed_check.py --try 200` asks BizHawk for 200% for ~10s and puts it back; if that visibly
+   speeds the game up, everything on the BizHawk side works. Use `--watch` in a second terminal while testing.
+   The Lua script only runs while a ROM is loaded and the game is not paused.
+| Feature | Command | Pass if |
+|---|---|---|
+| Speed up | `python main.py --game $G --test-item "Rare Candy"` | game ramps to 200% over ~1.5s, holds, eases back to 100% before the effect ends |
+| Slow down | `... --test-item "Slowpoke Tail"` | ramps to 50% and back |
+| They cancel | `... --test-item "Rare Candy,Slowpoke Tail" --test-gap 1` | speeds ramp up then settle back to ~100% while both are active |
+| Cleanse | `... --test-item "Rare Candy,Full Heal" --test-gap 5` | speed returns to normal at the cleanse |
+| Ctrl+C mid-effect | press Ctrl+C in the terminal during an effect | speed returns to normal immediately |
+| Crash safety | kill the terminal window (or the python process) mid-effect | BizHawk returns to normal within ~6 seconds by itself |
+| Script not loaded | close the Lua script, fire an effect | the log warns once that BizHawk's speed script isn't running |
+If BizHawk ever starts at a strange speed, loading the script resets it to `base_speed`; otherwise use
+Config > Speed/Skip.
 
 ## 5. Archipelago connection
 **Fake server** (no Archipelago install):
@@ -113,3 +139,5 @@ Real item names must match the YAML. List them with `--test-item "Nope"` (shows 
 | `[h264_mf]`, `[hevc_mf]`, `Input #0` lines | harmless FFmpeg probe messages from Qt's video backend; the clip is playing normally |
 | `python tools/check_install.py` says OLD VERSION | that file is stale; re-save it from the latest attachment, then re-run |
 | Clicking on the PiP/rotate overlay does nothing in the emulator | by design: those windows can't be click-through (Windows can't hide click-through windows from capture). Gamepad and keyboard still reach the game; click the emulator's title/menu bar to focus it |
+| `speed_up needs BizHawk` | the profile's `window_match.process` isn't `EmuHawk.exe`, so no speed controller was created |
+| Speed effect starts but nothing changes | the Lua script isn't loaded in BizHawk (see section 4b), or BizHawk is paused |

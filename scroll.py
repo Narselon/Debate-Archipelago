@@ -17,7 +17,7 @@ log = logging.getLogger("overlay.scroll")
 
 class _ScrollWidget(OverlayWidget):
     def __init__(self):
-        super().__init__(translucent=False, click_through=False)
+        super().__init__(translucent=False, click_through=False, layer=0)
         self.frame = None
         self.fx = 0.0     # shift as a fraction of the window width / height (wraps at 1)
         self.fy = 0.0

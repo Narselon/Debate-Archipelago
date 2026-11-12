@@ -66,7 +66,7 @@ class VideoEffect(Effect):
         self.corner = params.get("corner", "c")
         self._fitted = False
         self.w = QVideoWidget()
-        prepare(self.w, translucent=False)
+        prepare(self.w, translucent=False, layer=1)
         self.audio = QAudioOutput()
         self.audio.setVolume(max(0.0, min(1.0, float(params.get("volume", 0.5)))))
         self.player = QMediaPlayer()

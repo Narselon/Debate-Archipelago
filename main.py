@@ -6,16 +6,19 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import atexit
 import logging
 import signal
 import sys
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
 from effects import REGISTRY
+from emuspeed import SpeedController
 from listener import APListener
 from manager import EffectManager
 from profiles import load_profile
@@ -48,7 +51,18 @@ def main():
     app.setQuitOnLastWindowClosed(False)
 
     profile = load_profile(args.game, args.profiles)
-    ctx = SimpleNamespace(target=Target(profile.process), profile=profile, pad=None)
+    ctx = SimpleNamespace(target=Target(profile.process), profile=profile, pad=None, speed=None)
+
+    if profile.process.lower().startswith("emuhawk"):     # BizHawk: speed effects talk to a Lua script inside it
+        root = Path(__file__).resolve().parent
+        ctx.speed = SpeedController(root / "state" / "bizhawk_speed.txt", root / "state" / "bizhawk_speed.ack",
+                                    base=profile.base_speed)
+        script = root / "lua" / "trap_overlay_speed.lua"
+        script.parent.mkdir(exist_ok=True)
+        script.write_text(ctx.speed.lua(), encoding="utf-8")
+        ctx.speed.script_hint = str(script)
+        atexit.register(ctx.speed.reset)                  # never leave the emulator running at a trap speed
+        logging.info("BizHawk speed bridge: in BizHawk open %s (Tools > Lua Console > Script > Open Script)", script)
 
     if profile.input in ("gamepad", "both") and not args.no_pad:
         try:

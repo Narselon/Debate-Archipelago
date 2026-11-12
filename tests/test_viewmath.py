@@ -72,3 +72,33 @@ def test_scroll_path_static_offset_eases_in_and_back():
     vals = run_path(ScrollPath(speed=0.0, offset=0.5, ease=1.5), 10.0)
     assert vals[0] == 0.0 and abs(max(vals) - 0.5) < 1e-6
     assert abs(vals[-1] - round(vals[-1])) < 1e-9                  # glides to the nearest whole width (0.5 -> 0 or 1)
+
+
+from viewmath import bounce_position, pip_position  # noqa: E402
+
+
+def test_bounce_position_reflects_off_both_ends():
+    assert bounce_position(0, 10, 5, 0, 100) == 50                  # straight travel
+    assert bounce_position(0, 10, 12, 0, 100) == 80                 # hit 100 at t=10, now coming back
+    assert bounce_position(0, 10, 20, 0, 100) == 0                  # full lap
+    assert bounce_position(100, -10, 3, 0, 100) == 70               # starts at the far end moving down
+    assert bounce_position(5, 10, 3, 7, 7) == 7                     # empty range: pinned
+
+
+def test_bounce_position_always_inside_range():
+    for p0 in (0, 33, 100):
+        for v in (-37.5, 12, 250):
+            for k in range(200):
+                assert 0 <= bounce_position(p0, v, k * 0.173, 0, 100) <= 100
+
+
+def test_pip_position_corners_and_bounce():
+    # window (100, 50, 1000, 600), 200x100 picture, margin 16
+    assert pip_position(100, 50, 1000, 600, 200, 100, "tl") == (116, 66)
+    assert pip_position(100, 50, 1000, 600, 200, 100, "br") == (884, 534)
+    assert pip_position(100, 50, 1000, 600, 200, 100, "br", 16, 0.0, 0.1) == (884, 534)      # starts in its corner
+    x, y = pip_position(100, 50, 1000, 600, 200, 100, "br", 16, 1.0, 0.1)
+    assert x < 884 and y < 534                                                              # drifts away from it
+    for k in range(300):
+        x, y = pip_position(100, 50, 1000, 600, 200, 100, "tr", 16, k * 0.21, 0.37)
+        assert 116 <= x <= 884 and 66 <= y <= 534                                           # never leaves the window

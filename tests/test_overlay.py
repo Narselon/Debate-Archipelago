@@ -70,3 +70,29 @@ def test_closed_window_stops_retrying_quietly(monkeypatch):
     overlay.exclude_when_ready(w, done.append, FAST)
     pump(lambda: done, timeout=0.3)
     assert done == [] and calls == []
+
+
+def test_restack_raises_in_layer_order_only_when_needed():
+    raised = []
+
+    class Rec(QWidget):
+        def raise_(self):
+            raised.append(self.overlay_layer)
+
+    ws = []
+    for layer in (3, 0, 2):
+        w = Rec(); w.overlay_layer = layer; w.show(); ws.append(w)
+    overlay._last_order = None
+    overlay.restack()
+    assert raised == [0, 2, 3]                       # lowest first, so the highest ends up on top
+    overlay.restack()
+    assert raised == [0, 2, 3]                       # nothing changed: windows left alone
+    ws[1].close()
+    overlay.restack()
+    assert raised[3:] == [2, 3]                      # a window went away: order re-applied to the rest
+
+
+def test_default_layers():
+    assert flags(translucent=True).overlay_layer == 3     # blinds-style windows sit on top
+    assert flags(translucent=False).overlay_layer == 1
+    assert flags(translucent=False, layer=0).overlay_layer == 0

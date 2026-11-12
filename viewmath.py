@@ -72,3 +72,28 @@ class ScrollPath:
             self.travel += self.speed * a * dt
             self.value = self.offset * a + self.travel
         return self.value
+
+
+def bounce_position(p0: float, v: float, t: float, lo: float, hi: float) -> float:
+    """Position after t seconds of moving at velocity v from p0, reflecting off lo and hi (a triangle wave).
+    Stateless, so it stays correct when the region resizes or a frame is skipped."""
+    span = hi - lo
+    if span <= 0:
+        return lo
+    u = (p0 - lo + v * t) % (2 * span)
+    return lo + (u if u <= span else 2 * span - u)
+
+
+def pip_position(l: float, t: float, W: float, H: float, w: float, h: float, corner: str = "br",
+                 m: float = 16, elapsed: float | None = None, speed: float = 0.0) -> tuple:
+    """Top-left of a w x h picture inside the (l, t, W, H) window: parked in `corner`, or, when `speed` > 0,
+    drifting away from that corner and bouncing off the window edges. speed is in window widths per second."""
+    lo_x, hi_x = l + m, l + W - w - m
+    lo_y, hi_y = t + m, t + H - h - m
+    left, top = "l" in corner, "t" in corner
+    x0, y0 = (lo_x if left else hi_x), (lo_y if top else hi_y)
+    if not speed or elapsed is None:
+        return x0, y0
+    vx = speed * W * (1 if left else -1)
+    vy = speed * H * 0.8 * (1 if top else -1)       # different rates so the path doesn't retrace itself
+    return bounce_position(x0, vx, elapsed, lo_x, hi_x), bounce_position(y0, vy, elapsed, lo_y, hi_y)

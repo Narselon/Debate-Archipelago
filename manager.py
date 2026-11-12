@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
+import overlay
+
 log = logging.getLogger("overlay.manager")
 
 DEFAULT_LIMITS = {"max_concurrent": 2, "max_duration": 60.0}
@@ -49,6 +51,7 @@ class EffectManager(QObject):
         self.active: dict[str, _Active] = {}
         self.queue: deque[tuple[str, dict]] = deque()
         self.cooldown_until: dict[str, float] = {}
+        self._last_restack = 0.0
 
         self.request.connect(self._on_request)
         self.kill.connect(lambda: self.clear_all())
@@ -119,6 +122,9 @@ class EffectManager(QObject):
 
     def _tick(self) -> None:
         now = time.monotonic()
+        if now - self._last_restack > 0.5:
+            self._last_restack = now
+            overlay.restack()
         for name, a in list(self.active.items()):
             a.effect.ends_at = a.ends_at
             if now >= a.ends_at or a.effect.done():
