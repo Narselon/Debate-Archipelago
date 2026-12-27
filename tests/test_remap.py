@@ -30,3 +30,23 @@ def test_bad_names_fail_early():
         PadRemap({"jump": "a"})
     with pytest.raises(ValueError):
         PadRemap(axes={"lx": "flip"})
+
+
+from remap import describe_pad  # noqa: E402
+
+
+def test_describe_pad():
+    assert describe_pad(PadState()) == "-"
+    assert describe_pad(PadState(buttons=M["up"] | M["a"])) == "up+a"
+    assert describe_pad(PadState(lx=-30000, ly=100, lt=200)) == "lx=-30000+lt=200"     # small values are noise
+
+
+from remap import is_neutral  # noqa: E402
+
+
+def test_is_neutral_ignores_drift_and_trigger_noise():
+    assert is_neutral(PadState())
+    assert is_neutral(PadState(lx=3000, ly=-5000, lt=10))
+    assert not is_neutral(PadState(buttons=M["a"]))
+    assert not is_neutral(PadState(rx=20000))
+    assert not is_neutral(PadState(rt=200))

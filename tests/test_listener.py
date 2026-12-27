@@ -7,7 +7,8 @@ from listener import APListener
 from profiles import load_profile
 
 GAME = "Pokemon Red and Blue"
-NAMES = ["Poke Doll", "Nugget", "Full Heal", "Other"]
+BLINDS, REVERSE, CLEANSE = "Mutator: Blinds", "Mutator: Reverse Controls", "Mutator: Cleanse"
+NAMES = [BLINDS, REVERSE, CLEANSE, "Other"]
 
 
 async def until(cond, timeout=5):
@@ -32,22 +33,22 @@ def test_end_to_end_and_no_replay_on_restart(tmp_path):
         fake = FakeAP(GAME, NAMES)
         async with websockets.serve(fake.handler, "127.0.0.1", 0) as server:
             fired = []
-            await fake.push("Poke Doll"); await fake.push("Other")      # already waiting at connect time
+            await fake.push(BLINDS); await fake.push("Other")      # already waiting at connect time
             t = asyncio.create_task(make_listener(port_of(server), fired, tmp_path).run())
             await until(lambda: len(fired) == 1)
-            await fake.push("Nugget")                                   # arrives live
+            await fake.push(REVERSE)                                   # arrives live
             await until(lambda: len(fired) == 2)
             t.cancel()
-            assert fired == [("blinds", "Poke Doll"), ("reverse_controls", "Nugget")]
+            assert fired == [("blinds", BLINDS), ("reverse_controls", REVERSE)]
 
             fired2 = []                                                 # 'restart': same state dir
             t2 = asyncio.create_task(make_listener(port_of(server), fired2, tmp_path).run())
             await asyncio.sleep(0.5)
             assert fired2 == []                                         # backlog not replayed
-            await fake.push("Full Heal")
+            await fake.push(CLEANSE)
             await until(lambda: len(fired2) == 1)
             t2.cancel()
-            assert fired2 == [("cleanse", "Full Heal")]
+            assert fired2 == [("cleanse", CLEANSE)]
     asyncio.run(run())
 
 
@@ -56,7 +57,7 @@ def test_items_before_datapackage(tmp_path):
         fake = FakeAP(GAME, NAMES, dp_last=True)
         async with websockets.serve(fake.handler, "127.0.0.1", 0) as server:
             fired = []
-            await fake.push("Nugget")
+            await fake.push(REVERSE)
             t = asyncio.create_task(make_listener(port_of(server), fired, tmp_path).run())
             await until(lambda: len(fired) == 1)
             t.cancel()
@@ -68,11 +69,45 @@ def test_skip_backlog(tmp_path):
         fake = FakeAP(GAME, NAMES)
         async with websockets.serve(fake.handler, "127.0.0.1", 0) as server:
             fired = []
-            await fake.push("Poke Doll")
+            await fake.push(BLINDS)
             t = asyncio.create_task(make_listener(port_of(server), fired, tmp_path, skip_backlog=True).run())
             await asyncio.sleep(0.5)
             assert fired == []
-            await fake.push("Nugget")
+            await fake.push(REVERSE)
             await until(lambda: len(fired) == 1)
             t.cancel()
     asyncio.run(run())
+
+
+def test_mutators_can_be_fired_through_the_server_without_items(tmp_path):
+    from send_mutator import send_mutator
+
+    async def run():
+        fake = FakeAP(GAME, NAMES)
+        async with websockets.serve(fake.handler, "127.0.0.1", 0) as server:
+            fired = []
+            t = asyncio.create_task(make_listener(port_of(server), fired, tmp_path).run())
+            await asyncio.sleep(0.5)                                     # listener is connected
+            ok = await send_mutator(f"ws://127.0.0.1:{port_of(server)}", "Jon", GAME, None, "mutator: BLINDS")
+            assert ok
+            await until(lambda: len(fired) == 1)                         # name matching ignores case
+            assert fired == [("blinds", BLINDS)]
+            await send_mutator(f"ws://127.0.0.1:{port_of(server)}", "Jon", GAME, None, "Mutator: Nonsense")
+            await asyncio.sleep(0.5)
+            assert len(fired) == 1                                       # unknown names are ignored
+            t.cancel()
+    asyncio.run(run())
+
+
+def test_profile_entries_the_server_cannot_send_are_reported(tmp_path, caplog):
+    async def run():
+        fake = FakeAP(GAME, ["Only Item"])                               # none of the profile's names exist
+        async with websockets.serve(fake.handler, "127.0.0.1", 0) as server:
+            fired = []
+            t = asyncio.create_task(make_listener(port_of(server), fired, tmp_path).run())
+            await asyncio.sleep(0.6)
+            t.cancel()
+    with caplog.at_level("INFO", logger="overlay.ap"):
+        asyncio.run(run())
+    text = " ".join(r.getMessage() for r in caplog.records)
+    assert "mutator(s) are not items" in text and "send_mutator.py" in text

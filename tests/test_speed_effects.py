@@ -61,3 +61,27 @@ def test_without_a_controller_the_effect_ends_immediately(clock):
     fx.start({})
     assert fx.done()
     fx.stop()                                           # must be safe
+
+
+def test_large_factors_and_max_keyword(clock):
+    sp = FakeSpeed()
+    big = SpeedUpEffect(Ctx(sp)); big.ends_at = 1100.0
+    big.start({"factor": 8.0, "ease": 0})
+    assert sp.calls[-1][2] == 8.0
+    top = SpeedUpEffect(Ctx(sp)); top.ends_at = 1100.0
+    top.start({"factor": "max", "ease": 0})
+    assert sp.calls[-1][2] == 64.0
+    low = SpeedDownEffect(Ctx(sp)); low.ends_at = 1100.0
+    low.start({"factor": "max", "ease": 0})
+    assert sp.calls[-1][2] == 0.25
+    absurd = SpeedUpEffect(Ctx(sp)); absurd.ends_at = 1100.0
+    absurd.start({"factor": 1000, "ease": 0})
+    assert sp.calls[-1][2] == 64.0
+
+
+def test_ramp_is_geometric(clock):
+    sp = FakeSpeed()
+    fx = SpeedUpEffect(Ctx(sp)); fx.ends_at = 1100.0
+    fx.start({"factor": 16.0, "ease": 2.0})
+    fx.tick(1001.0)                                    # halfway through the ease-in
+    assert abs(sp.calls[-1][2] - 4.0) < 1e-6           # 16 ** 0.5, not the linear 8.5

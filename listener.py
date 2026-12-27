@@ -26,6 +26,7 @@ class APListener:
         self.item_names: dict[int, str] = {}
         self._pending: list[tuple[int, list]] = []
         self._last: int | None = None
+        self._by_lower = {k.lower(): k for k in profile.effects}
 
     async def run(self):
         delay = 2
@@ -70,11 +71,39 @@ class APListener:
                 elif cmd == "DataPackage":
                     table = msg["data"]["games"].get(self.game, {}).get("item_name_to_id", {})
                     self.item_names = {v: k for k, v in table.items()}
+                    self._check_profile(table)
                     self._flush()
+                elif cmd == "Bounced":
+                    self._on_bounce(msg)
                 elif cmd == "ReceivedItems":
                     self._pending.append((msg["index"], msg["items"]))
                     if self.item_names:  # items can arrive before the data package
                         self._flush()
+
+    def _check_profile(self, table):
+        """Tell the player about profile entries the server can never send."""
+        unknown = [n for n in self.profile.effects if n not in table]
+        typos = [n for n in unknown if not n.lower().startswith("mutator")]
+        mutators = [n for n in unknown if n.lower().startswith("mutator")]
+        if typos:
+            log.warning("profile entries that are not items in %s (typo?): %s", self.game, ", ".join(typos))
+        if mutators:
+            log.info("%d mutator(s) are not items in %s; fire them with tools/send_mutator.py (or custom items "
+                     "if your world has them)", len(mutators), self.game)
+
+    def _on_bounce(self, msg):
+        """A 'Bounce' with tag TrapOverlay and data {"mutator": "<profile entry name>"} fires that mutator."""
+        if "TrapOverlay" not in (msg.get("tags") or []):
+            return
+        name = (msg.get("data") or {}).get("mutator")
+        key = self._by_lower.get(str(name).lower()) if name else None
+        if key is None:
+            log.warning("bounce asked for unknown mutator %r (known: %s)", name, ", ".join(self.profile.effects))
+            return
+        entry = self.profile.effects[key]
+        params = {k: v for k, v in entry.items() if k != "effect"} | {"item": key}
+        log.info("mutator %r -> %s (via bounce)", key, entry["effect"])
+        self.emit(entry["effect"], params)
 
     # ---- item handling with replay protection ----
     def _state_path(self) -> Path:

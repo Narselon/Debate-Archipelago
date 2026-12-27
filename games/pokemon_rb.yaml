@@ -1,39 +1,46 @@
-# Item names below are PLACEHOLDERS - check the apworld's real item names.
+# Mutator names are deliberately NOT real Pokemon item names: the game's own items (Nugget, Poke Doll, ...) keep
+# doing what they normally do, and mutators run alongside them. Mutators are fired by
+#   - tools/send_mutator.py (a Bounce packet through the Archipelago server; no apworld changes needed), or
+#   - an item with exactly this name, if your world defines one, or
+#   - --test-item "<name>" locally.
 game: "Pokemon Red and Blue"
 window_match: { process: "EmuHawk.exe" }
 input: gamepad            # gamepad | keyboard | both
 base_speed: 100           # BizHawk speed (percent) restored after speed effects
+max_speed: 1600           # highest speed effects may reach; BizHawk's own limit is 6400 (about 'unthrottled')
 limits: { max_concurrent: 2, max_duration: 60 }
 reverse_controls:
   buttons: { up: down, down: up, left: right, right: left, a: b, b: a }
+  axes: { lx: invert, ly: invert }     # also reverse the left stick, in case movement is bound to it
   keys: { left: right, right: left, up: down, down: up }     # only used if input includes keyboard
 effects:
-  "Poke Doll":  { effect: blinds, duration: 30 }
-  "Nugget":     { effect: reverse_controls, duration: 20, cooldown: 60 }
-  "Fresh Water": { effect: grayscale, duration: 25 }
-  "Repel":      { effect: invert, duration: 15 }
-  "Super Potion": { effect: pip, duration: 40, mode: mirror, scale: 0.3, corner: br }   # add delay: 3 for a laggy copy
-  "Escape Rope": { effect: video, clip_dir: clips, volume: 0.4, size: 1.0, duration: 30 }
+  "Mutator: Blinds":              { effect: blinds, duration: 30 }
+  "Mutator: Reverse Controls":    { effect: reverse_controls, duration: 20, cooldown: 60 }
+  "Mutator: Grayscale":           { effect: grayscale, duration: 25 }
+  "Mutator: Invert Colors":       { effect: invert, duration: 15 }
+  "Mutator: Picture in Picture":  { effect: pip, duration: 40, mode: mirror, scale: 0.3, corner: br }   # add delay: 3 for a laggy copy
+  "Mutator: Bouncing Picture in Picture": { effect: pip, duration: 40, mode: normal, scale: 0.25, bounce: true, bounce_speed: 0.12 }
+  "Mutator: Video":               { effect: video, clip_dir: clips, volume: 0.4, size: 1.0, duration: 30 }
   # small live gameplay over a full-size background video:
-  "Max Revive": { effect: pip_video, layout: game_in_video, clip_dir: clips, scale: 0.3, corner: br, duration: 40 }
+  "Mutator: Gameplay Over Video": { effect: pip_video, layout: game_in_video, clip_dir: clips, scale: 0.3, corner: br, duration: 40 }
   # small video over full-size gameplay:
-  "Max Ether":  { effect: pip_video, layout: video_in_game, clip_dir: clips, scale: 0.3, corner: tr, duration: 30 }
+  "Mutator: Video Over Gameplay": { effect: pip_video, layout: video_in_game, clip_dir: clips, scale: 0.3, corner: tr, duration: 30 }
   # zoom the (primary) screen in on the centre of the game window, easing in and out:
-  "Awakening":  { effect: zoom, factor: 2.5, ease: 1.5, focus_x: 0.5, focus_y: 0.5, duration: 20 }
+  "Mutator: Zoom":                { effect: zoom, factor: 2.5, ease: 1.5, focus_x: 0.5, focus_y: 0.5, duration: 20 }
+  "Mutator: Bouncing Zoom":       { effect: zoom, factor: 2.5, ease: 1.5, bounce: true, bounce_speed: 0.1, duration: 20 }
   # rotated screen (a rotated live copy over the game): 180 = upside down, 90 = sideways
-  "Moon Stone": { effect: rotate, angle: 180, ease: 1.5, duration: 20 }
-  "Sun Stone":  { effect: rotate, angle: 90, ease: 1.5, duration: 20 }
+  "Mutator: Rotate":              { effect: rotate, angle: 180, ease: 1.5, duration: 20 }
+  "Mutator: Rotate Sideways":     { effect: rotate, angle: 90, ease: 1.5, duration: 20 }
   # slow continuous spin instead: { effect: rotate, angle: 0, spin: 20, duration: 15 }
-  # wrapping scroll: the picture slides and wraps around. speed is in window widths per second (negative = other way)
-  "Town Map":   { effect: scroll, axis: horizontal, speed: 0.15, ease: 1.5, duration: 20 }
-  "Old Rod":    { effect: scroll, axis: vertical, speed: -0.12, ease: 1.5, duration: 20 }
-  "Good Rod":   { effect: scroll, axis: both, speed: 0.1, ease: 1.5, duration: 20 }
+  # wrapping scroll: speed is in window widths per second (negative = other way)
+  "Mutator: Scroll Sideways":     { effect: scroll, axis: horizontal, speed: 0.15, ease: 1.5, duration: 20 }
+  "Mutator: Scroll Vertical":     { effect: scroll, axis: vertical, speed: -0.12, ease: 1.5, duration: 20 }
+  "Mutator: Scroll Diagonal":     { effect: scroll, axis: both, speed: 0.1, ease: 1.5, duration: 20 }
   # static split instead: { effect: scroll, axis: horizontal, speed: 0, offset: 0.5, duration: 15 }
-  # bouncing: the PiP drifts around like a DVD logo / the zoomed view pans and bounces off the window edges
-  "Hyper Potion": { effect: pip, duration: 40, mode: normal, scale: 0.25, bounce: true, bounce_speed: 0.12 }
-  "Poke Flute": { effect: zoom, factor: 2.5, ease: 1.5, bounce: true, bounce_speed: 0.1, duration: 20 }
   # BizHawk speed (needs the Lua script from lua/ loaded in BizHawk). factor 2.0 = 200%; effects multiply
-  "Rare Candy": { effect: speed_up, factor: 8.0, ease: 1.5, duration: 20 }
-  "Slowpoke Tail": { effect: speed_down, factor: 0.5, ease: 1.5, duration: 20 }
-  "Full Heal":  { effect: cleanse }                       # removes everything active
-  # "Antidote": { effect: cleanse, only: [reverse_controls] }   # targeted cleanse
+  "Mutator: Speed Up":            { effect: speed_up, factor: 2.0, ease: 1.5, duration: 20 }
+  "Mutator: Fast Forward":        { effect: speed_up, factor: 8.0, ease: 2, duration: 15 }           # 800%
+  # "unthrottled": factor: max runs as fast as your PC allows, up to max_speed (set max_speed: 6400 for the full range)
+  "Mutator: Slow Down":           { effect: speed_down, factor: 0.5, ease: 1.5, duration: 20 }
+  "Mutator: Cleanse":             { effect: cleanse }                       # removes everything active
+  "Mutator: Cleanse Reverse Controls": { effect: cleanse, only: [reverse_controls] }   # targeted cleanse

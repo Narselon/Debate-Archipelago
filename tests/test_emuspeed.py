@@ -8,10 +8,11 @@ class Clock:
     def __call__(self): return self.t
 
 
-def make(tmp_path, base=100):
+def make(tmp_path, base=100, **kw):
     clk = Clock()
     wall = {"t": 5000.0}
-    c = SpeedController(tmp_path / "s" / "speed.txt", tmp_path / "s" / "speed.ack", base, clock=clk, wall=lambda: wall["t"])
+    c = SpeedController(tmp_path / "s" / "speed.txt", tmp_path / "s" / "speed.ack", base, clock=clk,
+                        wall=lambda: wall["t"], **kw)
     return c, clk, wall
 
 
@@ -29,9 +30,23 @@ def test_factors_multiply_and_clamp(tmp_path):
     clk.t += 1; c.set_factor("speed_up", 4.0); c.set_factor("speed_down", 1.0)
     assert c.percent() == 400
     c.set_factor("speed_up", 10.0)
-    assert c.percent() == 400                      # capped
+    assert c.percent() == 1000                     # beyond 4x is fine now
+    c.set_factor("speed_up", 64.0)
+    assert c.percent() == 1600                     # default ceiling
     c.factors.clear(); c.set_factor("speed_down", 0.01)
     assert c.percent() == 25                       # floored
+
+
+def test_max_speed_is_configurable_up_to_bizhawks_limit(tmp_path):
+    c, *_ = make(tmp_path, max_percent=800)
+    c.set_factor("speed_up", 64.0)
+    assert c.percent() == 800
+    c, *_ = make(tmp_path, max_percent=6400)
+    c.set_factor("speed_up", 64.0)
+    assert c.percent() == 6400
+    c, *_ = make(tmp_path, max_percent=99999)
+    c.set_factor("speed_up", 64.0)
+    assert c.percent() == 6400                     # never above BizHawk's own limit
 
 
 def test_base_speed_is_respected(tmp_path):

@@ -13,16 +13,20 @@ from pathlib import Path
 
 log = logging.getLogger("overlay.speed")
 
-MIN_PERCENT, MAX_PERCENT = 25, 400
+MIN_PERCENT = 25
+MAX_PERCENT = 6400            # BizHawk's own upper limit, as far as I know
+DEFAULT_MAX_PERCENT = 1600    # what a profile gets unless it sets max_speed
 
 
 class SpeedController:
     """Combines every active speed factor (speed_up 2.0 x speed_down 0.5 = 1.0) and publishes the result."""
 
-    def __init__(self, control_path, ack_path=None, base: int = 100, clock=time.monotonic, wall=time.time):
+    def __init__(self, control_path, ack_path=None, base: int = 100, clock=time.monotonic, wall=time.time,
+                 max_percent: int = DEFAULT_MAX_PERCENT):
         self.control_path = Path(control_path)
         self.ack_path = Path(ack_path) if ack_path else self.control_path.with_suffix(".ack")
         self.base = int(base)
+        self.max_percent = max(MIN_PERCENT, min(int(max_percent), MAX_PERCENT))
         self.factors: dict = {}
         self.seq = 0
         self._clock, self._wall = clock, wall
@@ -35,7 +39,7 @@ class SpeedController:
         f = 1.0
         for v in self.factors.values():
             f *= v
-        return int(round(max(MIN_PERCENT, min(MAX_PERCENT, self.base * f))))
+        return int(round(max(MIN_PERCENT, min(self.max_percent, self.base * f))))
 
     def set_factor(self, name: str, factor: float) -> None:
         self.factors[name] = float(factor)

@@ -11,19 +11,19 @@ sys.path.insert(0, str(ROOT))
 
 FILES = ["main.py", "listener.py", "manager.py", "profiles.py", "target.py", "effects.py", "colorfx.py",
          "colormath.py", "overlay.py", "pip_effect.py", "pip_video.py", "video.py", "delaybuf.py",
-         "remap.py", "inputs.py", "viewmath.py", "magnifier.py", "capture.py", "zoom.py", "rotate.py", "scroll.py", "capture_overlay.py"]
+         "remap.py", "inputs.py", "viewmath.py", "magnifier.py", "capture.py", "zoom.py", "rotate.py", "scroll.py", "capture_overlay.py", "emuspeed.py", "speed.py"]
 OLD_FILES = {"pip.py": "rename-collision with the real pip; delete it", "grayscale.py": "replaced by colorfx.py; delete it"}
 SYMBOLS = [
     ("manager", "Effect.done"), ("manager", "EffectManager.clear_all"), ("target", "Target.physical"),
     ("video", "place_rect"), ("video", "fit_aspect"), ("overlay", "exclude_from_capture"),
     ("colorfx", "InvertEffect"), ("pip_effect", "PipEffect"), ("pip_video", "PipVideoEffect"),
     ("profiles", "Profile"), ("remap", "PadRemap"), ("delaybuf", "DelayBuffer"), ("listener", "APListener"),
-    ("inputs", "GamepadProxy"), ("effects", "REGISTRY"), ("zoom", "ZoomEffect"), ("rotate", "RotateEffect"), ("scroll", "ScrollEffect"),
-    ("capture_overlay", "CaptureOverlayEffect"), ("viewmath", "ScrollPath"),
+    ("inputs", "GamepadProxy"), ("inputs", "connected_slots"), ("remap", "describe_pad"), ("effects", "REGISTRY"), ("zoom", "ZoomEffect"), ("rotate", "RotateEffect"), ("scroll", "ScrollEffect"),
+    ("capture_overlay", "CaptureOverlayEffect"), ("viewmath", "ScrollPath"), ("viewmath", "bounce_position"), ("viewmath", "pip_position"), ("overlay", "restack"), ("emuspeed", "SpeedController"), ("speed", "SpeedUpEffect"),
     ("viewmath", "zoom_view"), ("capture", "CaptureLoop"), ("magnifier", "set_transform"), ("manager", "Effect.ends_at"),
     ("overlay", "OverlayWidget"),
 ]
-EFFECTS = {"blinds", "grayscale", "invert", "zoom", "rotate", "scroll", "reverse_controls", "pip", "video", "pip_video"}
+EFFECTS = {"blinds", "grayscale", "invert", "zoom", "rotate", "scroll", "speed_up", "speed_down", "reverse_controls", "pip", "video", "pip_video"}
 
 problems = 0
 
@@ -61,16 +61,19 @@ for mod, pkg, why, win_only in DEPS:
 
 print("file versions (each marker proves the file is the current version)")
 MARKERS = {
-    "overlay.py": ["def exclude_when_ready", "click_through"],
-    "pip_effect.py": ["CaptureLoop", "exclude_when_ready"],
+    "overlay.py": ["def exclude_when_ready", "def restack", "overlay_layer"],
+    "pip_effect.py": ["CaptureLoop", "exclude_when_ready", "pip_position"],
+    "zoom.py": ["bounce_position"],
     "colorfx.py": ["import magnifier"],
-    "manager.py": ["ends_at", "eff.done()"],
-    "effects.py": ["RotateEffect", "ZoomEffect", "ScrollEffect", "PipVideoEffect"],
+    "manager.py": ["ends_at", "eff.done()", "restack"],
+    "effects.py": ["RotateEffect", "ZoomEffect", "ScrollEffect", "PipVideoEffect", "SpeedUpEffect"],
+    "profiles.py": ["base_speed", "max_speed"],
+    "inputs.py": ["virtual_index", "connected_slots"],
     "rotate.py": ["CaptureOverlayEffect"],
     "capture_overlay.py": ["exclude_when_ready", "CaptureLoop", "_on_excluded"],
     "video.py": ["exclude_when_ready", "place_rect"],
     "target.py": ["def physical", "_note"],
-    "main.py": ["--test-item"],
+    "main.py": ["--test-item", "SpeedController"],
 }
 for fname, needles in MARKERS.items():
     path = ROOT / fname

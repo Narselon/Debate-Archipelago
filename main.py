@@ -56,7 +56,7 @@ def main():
     if profile.process.lower().startswith("emuhawk"):     # BizHawk: speed effects talk to a Lua script inside it
         root = Path(__file__).resolve().parent
         ctx.speed = SpeedController(root / "state" / "bizhawk_speed.txt", root / "state" / "bizhawk_speed.ack",
-                                    base=profile.base_speed)
+                                    base=profile.base_speed, max_percent=profile.max_speed)
         script = root / "lua" / "trap_overlay_speed.lua"
         script.parent.mkdir(exist_ok=True)
         script.write_text(ctx.speed.lua(), encoding="utf-8")

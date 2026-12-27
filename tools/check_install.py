@@ -18,7 +18,7 @@ SYMBOLS = [
     ("video", "place_rect"), ("video", "fit_aspect"), ("overlay", "exclude_from_capture"),
     ("colorfx", "InvertEffect"), ("pip_effect", "PipEffect"), ("pip_video", "PipVideoEffect"),
     ("profiles", "Profile"), ("remap", "PadRemap"), ("delaybuf", "DelayBuffer"), ("listener", "APListener"),
-    ("inputs", "GamepadProxy"), ("effects", "REGISTRY"), ("zoom", "ZoomEffect"), ("rotate", "RotateEffect"), ("scroll", "ScrollEffect"),
+    ("inputs", "GamepadProxy"), ("inputs", "connected_slots"), ("remap", "describe_pad"), ("effects", "REGISTRY"), ("zoom", "ZoomEffect"), ("rotate", "RotateEffect"), ("scroll", "ScrollEffect"),
     ("capture_overlay", "CaptureOverlayEffect"), ("viewmath", "ScrollPath"), ("viewmath", "bounce_position"), ("viewmath", "pip_position"), ("overlay", "restack"), ("emuspeed", "SpeedController"), ("speed", "SpeedUpEffect"),
     ("viewmath", "zoom_view"), ("capture", "CaptureLoop"), ("magnifier", "set_transform"), ("manager", "Effect.ends_at"),
     ("overlay", "OverlayWidget"),
@@ -67,12 +67,14 @@ MARKERS = {
     "colorfx.py": ["import magnifier"],
     "manager.py": ["ends_at", "eff.done()", "restack"],
     "effects.py": ["RotateEffect", "ZoomEffect", "ScrollEffect", "PipVideoEffect", "SpeedUpEffect"],
-    "profiles.py": ["base_speed"],
+    "profiles.py": ["base_speed", "max_speed"],
+    "inputs.py": ["virtual_index", "connected_slots"],
     "rotate.py": ["CaptureOverlayEffect"],
     "capture_overlay.py": ["exclude_when_ready", "CaptureLoop", "_on_excluded"],
     "video.py": ["exclude_when_ready", "place_rect"],
     "target.py": ["def physical", "_note"],
     "main.py": ["--test-item", "SpeedController"],
+    "listener.py": ["_on_bounce"],
 }
 for fname, needles in MARKERS.items():
     path = ROOT / fname
@@ -100,7 +102,7 @@ main_src = (ROOT / "main.py").read_text(encoding="utf-8") if (ROOT / "main.py").
 report("--test-item" in main_src, "main.py has --test-item")
 try:
     prof = importlib.import_module("profiles").load_profile("Pokemon Red and Blue", str(ROOT / "games"))
-    report("Max Revive" in prof.effects, f"pokemon_rb.yaml loads ({len(prof.effects)} items)")
+    report("Mutator: Gameplay Over Video" in prof.effects, f"pokemon_rb.yaml loads ({len(prof.effects)} items)")
 except BaseException as e:
     report(False, f"pokemon_rb.yaml ({e})")
 

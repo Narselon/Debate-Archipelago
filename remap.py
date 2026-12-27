@@ -53,3 +53,17 @@ class PadRemap:
                 out |= dst
         axes = {a: (_invert(getattr(s, a)) if a in self.invert else getattr(s, a)) for a in AXES}
         return PadState(out, s.lt, s.rt, **axes)
+
+
+def describe_pad(s: PadState, stick_threshold: int = 8000, trigger_threshold: int = 30) -> str:
+    """Human-readable pad state, e.g. 'up+a+lx=-30000' ('-' when nothing is pressed)."""
+    parts = [name for name, mask in BUTTON_MASKS.items() if s.buttons & mask]
+    parts += [f"{a}={getattr(s, a)}" for a in AXES if abs(getattr(s, a)) >= stick_threshold]
+    parts += [f"{t}={getattr(s, t)}" for t in ("lt", "rt") if getattr(s, t) >= trigger_threshold]
+    return "+".join(parts) or "-"
+
+
+def is_neutral(s: PadState, stick_threshold: int = 8000, trigger_threshold: int = 30) -> bool:
+    """True when nothing is pressed or pushed (small stick drift and trigger noise count as nothing)."""
+    return (s.buttons == 0 and s.lt < trigger_threshold and s.rt < trigger_threshold
+            and all(abs(getattr(s, a)) < stick_threshold for a in AXES))
