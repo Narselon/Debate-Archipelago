@@ -105,6 +105,26 @@ Leave BizHawk's own **Unthrottled** option off while testing: when it's on it ov
 If BizHawk ever starts at a strange speed, loading the script resets it to `base_speed`; otherwise use
 Config > Speed/Skip.
 
+## 4c. Streaming over NDI / OBS
+By default every overlay is **hidden from screen capture** (Windows' "exclude from capture"), because scroll,
+rotate and PiP capture the screen themselves and would otherwise photograph their own output. NDI Screen Capture
+and OBS display capture honour that, so they never see the overlays. To stream them:
+1. Set `stream_visible: true` in the profile (or start with `--stream-visible`). Overlays then stay visible to
+   capture, and the effects read the emulator window directly instead of the screen.
+2. Check the emulator can be read that way: `python tools/window_capture_check.py --game $G` saves
+   `state/window_capture.png`; it should show the game (not black) and print `RESULT: OK`.
+3. In NDI/OBS, capture the **display** (monitor capture), not just the emulator's window: a window capture of
+   BizHawk only ever contains BizHawk's own picture, never the overlays on top of it. Alternatively capture the
+   `Trap Overlay (Scroll)` / `Trap Overlay (Rotate)` window itself, which contains the whole transformed picture.
+| Check | Pass if |
+|---|---|
+| `python main.py --game $G --stream-visible --test-item "Mutator: Scroll Sideways"` | the log says `stream-visible mode`; locally it looks the same as before |
+| Same, watched through NDI/OBS display capture | the remote view scrolls/rotates too |
+| `--stream-visible` with the emulator not running | the effect cancels itself after ~3s with a clear message instead of showing black |
+| Effects that read the screen (PiP, rotate, scroll) in stream mode | no infinite-mirror tunnel (they read the window, not the screen) |
+Zoom, grayscale and invert use Windows' Magnification API; whether a capture tool sees those depends on the tool,
+so check them in your stream separately.
+
 ## 5. Archipelago connection
 **Fake server** (no Archipelago install):
 ```
@@ -158,3 +178,6 @@ Real item names must match the YAML. List them with `--test-item "Nope"` (shows 
 | Speed effect starts but nothing changes | the Lua script isn't loaded in BizHawk (see section 4b), or BizHawk is paused |
 | Reverse controls start but nothing changes in the game | the emulator isn't reading the virtual pad. In BizHawk: Config > Controllers, bind every button to the virtual pad (e.g. `X2 DpadUp`) and **clear** the `X1 ...` bindings. Run `python tools/pad_check.py --game $G --reverse` to see which slot is which |
 | `no real controller found` | the pad isn't visible to XInput: plug it in before starting, or use Steam Input / DS4Windows for DualShock and Switch pads. Keyboard players: set `input: keyboard` in the profile |
+
+| Effects visible locally but not over NDI/OBS | overlays are hidden from capture by default; see section 4c (`stream_visible: true`, and capture the display rather than only the emulator window) |
+| `got no usable picture from the emulator window` | stream mode can't read the emulator (not running, wrong `window_match.process`, or it renders in a way PrintWindow can't read): run `tools/window_capture_check.py` |

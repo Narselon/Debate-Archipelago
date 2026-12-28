@@ -11,6 +11,17 @@ from PySide6.QtWidgets import QApplication, QWidget
 log = logging.getLogger("overlay.window")
 
 
+def set_stream_visible(on: bool) -> None:
+    """Stream mode: overlays are NOT hidden from screen capture, so NDI/OBS can see them. Effects that need the
+    game's picture then read the emulator window directly instead of the screen."""
+    global _stream_visible
+    _stream_visible = bool(on)
+
+
+def stream_visible() -> bool:
+    return _stream_visible
+
+
 def prepare(widget, translucent: bool = True, click_through: bool = True, layer: int | None = None) -> None:
     """Call before show().
     On Windows both translucency and Qt's WindowTransparentForInput make the window 'layered', and Windows
@@ -18,11 +29,14 @@ def prepare(widget, translucent: bool = True, click_through: bool = True, layer:
     must be capture-excluded (PiP, rotate) are created opaque with click_through=False: they never take
     keyboard focus, but mouse clicks on them don't fall through to the game."""
     W = Qt.WindowType
-    flags = W.FramelessWindowHint | W.WindowStaysOnTopHint | W.Tool | W.WindowDoesNotAcceptFocus
+    flags = W.FramelessWindowHint | W.WindowStaysOnTopHint | W.WindowDoesNotAcceptFocus
+    if not _stream_visible:
+        flags |= W.Tool                  # (in stream mode they stay listed, so capture pickers can offer them)
     if click_through:
         flags |= W.WindowTransparentForInput
     widget.setWindowFlags(flags)
     widget.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+    widget.setWindowTitle("Trap Overlay (%s)" % (type(widget).__name__.lstrip("_").replace("Widget", "") or "overlay"))
     if translucent:
         widget.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
     # stacking layer: 0 picture effects (scroll, rotate) < 1 video < 2 PiP < 3 everything else (blinds)
@@ -30,6 +44,7 @@ def prepare(widget, translucent: bool = True, click_through: bool = True, layer:
 
 
 _last_order = None
+_stream_visible = False
 
 
 def restack() -> None:
@@ -52,7 +67,7 @@ def exclude_from_capture(widget, log_failure: bool = False) -> bool:
     Without this, PiP/rotate would capture themselves and recurse. Call after show().
     Returns False if Windows refused. A freshly shown window is sometimes refused (error 8) and accepted a
     moment later, so effects should use exclude_when_ready() instead of calling this once."""
-    if sys.platform != "win32":
+    if sys.platform != "win32" or _stream_visible:
         return True
     try:
         from ctypes import wintypes

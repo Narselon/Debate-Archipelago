@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 
+import overlay
 from effects import REGISTRY
 from emuspeed import SpeedController
 from listener import APListener
@@ -40,6 +41,8 @@ def main():
                     '(e.g. "Poke Doll,Full Heal"); uses that entry\'s full settings')
     ap.add_argument("--test-gap", type=float, default=0.2, help="seconds between --test-item firings")
     ap.add_argument("--test-duration", type=float, default=20)
+    ap.add_argument("--stream-visible", action="store_true",
+                    help="keep overlays visible to NDI/OBS (also: stream_visible: true in the profile)")
     ap.add_argument("--no-pad", action="store_true", help="don't start the virtual gamepad proxy")
     args = ap.parse_args()
     local = bool(args.test or args.test_item)
@@ -51,6 +54,10 @@ def main():
     app.setQuitOnLastWindowClosed(False)
 
     profile = load_profile(args.game, args.profiles)
+    if args.stream_visible or profile.stream_visible:
+        overlay.set_stream_visible(True)
+        logging.info("stream-visible mode: overlays are NOT hidden from screen capture, and effects read the "
+                     "emulator window directly. Capture the display (or an overlay window) in NDI/OBS.")
     ctx = SimpleNamespace(target=Target(profile.process), profile=profile, pad=None, speed=None)
 
     if profile.process.lower().startswith("emuhawk"):     # BizHawk: speed effects talk to a Lua script inside it

@@ -96,3 +96,20 @@ def test_default_layers():
     assert flags(translucent=True).overlay_layer == 3     # blinds-style windows sit on top
     assert flags(translucent=False).overlay_layer == 1
     assert flags(translucent=False, layer=0).overlay_layer == 0
+
+
+def test_stream_mode_keeps_overlays_visible_to_capture_and_listed(monkeypatch):
+    T = Qt.WindowType.Tool
+    overlay.set_stream_visible(False)
+    assert flags().windowType() == T                        # normal: tool windows, hidden from capture
+    assert overlay.exclude_from_capture(flags()) is True
+    try:
+        overlay.set_stream_visible(True)
+        assert overlay.stream_visible()
+        w = flags()
+        assert w.windowType() != T                          # stays listed so NDI/OBS pickers can offer it
+        assert w.windowTitle().startswith("Trap Overlay")
+        monkeypatch.setattr(overlay.sys, "platform", "win32")
+        assert overlay.exclude_from_capture(w) is True      # and the Windows API is never asked to hide it
+    finally:
+        overlay.set_stream_visible(False)

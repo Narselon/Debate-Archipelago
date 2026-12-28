@@ -25,10 +25,15 @@ class Target:
         """(left, top, right, bottom) in physical pixels - what screen capture wants."""
         found = self._find() if self.pattern else None
         if found is not None:
-            return found
+            return found[0]
         screen = QGuiApplication.primaryScreen()
         g, dpr = screen.geometry(), screen.devicePixelRatio()
         return (int(g.x() * dpr), int(g.y() * dpr), int((g.x() + g.width()) * dpr), int((g.y() + g.height()) * dpr))
+
+    def hwnd(self):
+        """Handle of the emulator window (largest matching one), or None."""
+        found = self._find() if self.pattern else None
+        return found[1] if found else None
 
     def rect(self) -> QRect:
         """Same window in device-independent pixels - what Qt widgets want.
@@ -66,7 +71,7 @@ class Target:
                 return
             if best is None or w * h > best[0]:  # largest matching window wins
                 x, y = win32gui.ClientToScreen(hwnd, (0, 0))
-                best = (w * h, (x, y, x + w, y + h))
+                best = (w * h, (x, y, x + w, y + h), hwnd)
 
         win32gui.EnumWindows(cb, None)
         if best is None:
@@ -76,4 +81,4 @@ class Target:
             return None
         self._note("found", logging.INFO, "tracking the %r window (%dx%d)", self.pattern,
                    best[1][2] - best[1][0], best[1][3] - best[1][1])
-        return best[1]
+        return best[1], best[2]

@@ -61,7 +61,7 @@ for mod, pkg, why, win_only in DEPS:
 
 print("file versions (each marker proves the file is the current version)")
 MARKERS = {
-    "overlay.py": ["def exclude_when_ready", "def restack", "overlay_layer"],
+    "overlay.py": ["def exclude_when_ready", "def restack", "overlay_layer", "set_stream_visible"],
     "pip_effect.py": ["CaptureLoop", "exclude_when_ready", "pip_position"],
     "zoom.py": ["bounce_position"],
     "colorfx.py": ["import magnifier"],
@@ -72,8 +72,11 @@ MARKERS = {
     "rotate.py": ["CaptureOverlayEffect"],
     "capture_overlay.py": ["exclude_when_ready", "CaptureLoop", "_on_excluded"],
     "video.py": ["exclude_when_ready", "place_rect"],
-    "target.py": ["def physical", "_note"],
+    "target.py": ["def physical", "def hwnd", "_note"],
     "main.py": ["--test-item", "SpeedController"],
+    "listener.py": ["_on_bounce"],
+    "capture.py": ["WindowGrabber", "looks_black"],
+    "capture_overlay.py": ["window_backend", "FIRST_FRAME_TIMEOUT"],
 }
 for fname, needles in MARKERS.items():
     path = ROOT / fname
@@ -101,7 +104,7 @@ main_src = (ROOT / "main.py").read_text(encoding="utf-8") if (ROOT / "main.py").
 report("--test-item" in main_src, "main.py has --test-item")
 try:
     prof = importlib.import_module("profiles").load_profile("Pokemon Red and Blue", str(ROOT / "games"))
-    report("Max Revive" in prof.effects, f"pokemon_rb.yaml loads ({len(prof.effects)} items)")
+    report("Mutator: Gameplay Over Video" in prof.effects, f"pokemon_rb.yaml loads ({len(prof.effects)} items)")
 except BaseException as e:
     report(False, f"pokemon_rb.yaml ({e})")
 

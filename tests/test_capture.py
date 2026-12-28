@@ -57,3 +57,46 @@ def test_missing_capture_backend_does_not_crash():
     loop = CaptureLoop(lambda: (0, 0, 4, 2), lambda: (4, 2), buf, sct_factory=boom)
     loop.start(); time.sleep(0.2); loop.stop()
     assert buf.get(time.monotonic() + 1, 0) is None
+
+
+import capture  # noqa: E402
+from PySide6.QtGui import QImage  # noqa: E402
+
+
+class FakeWindow:
+    """Stands in for WindowGrabber: a 4x2 window with a red top-left pixel (None while 'minimised')."""
+    visible = True
+    def grab(self, hwnd):
+        if not self.visible or not hwnd:
+            return None
+        px = bytearray(4 * 2 * 4)
+        px[0:4] = bytes([0, 0, 255, 255])
+        return Shot(4, 2, bytes(px))
+
+
+def run_window(monkeypatch, hwnd, mode="normal"):
+    monkeypatch.setattr(capture, "WindowGrabber", FakeWindow)
+    buf = DelayBuffer()
+    loop = CaptureLoop(lambda: (0, 0, 4, 2), lambda: (4, 2), buf, fps=30, mode=mode, hwnd_fn=lambda: hwnd)
+    loop.start(); time.sleep(0.3); loop.stop()
+    return buf.get(time.monotonic() + 1, 0)
+
+
+def test_window_backend_reads_the_window_not_the_screen(monkeypatch):
+    img = run_window(monkeypatch, hwnd=99)
+    assert (img.width(), img.height()) == (4, 2) and red(img, 0, 0)
+    assert red(run_window(monkeypatch, 99, "mirror"), 3, 0)
+
+
+def test_window_backend_waits_quietly_when_there_is_no_window(monkeypatch):
+    assert run_window(monkeypatch, hwnd=None) is None
+
+
+def test_looks_black():
+    img = QImage(32, 32, QImage.Format.Format_RGB32)
+    img.fill(0xFF000000)
+    assert capture.looks_black(img)
+    img.setPixel(16, 16, 0xFF010203)
+    assert not capture.looks_black(img)
+    img.fill(0xFF204060)
+    assert not capture.looks_black(img)

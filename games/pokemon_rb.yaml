@@ -6,6 +6,7 @@
 game: "Pokemon Red and Blue"
 window_match: { process: "EmuHawk.exe" }
 input: gamepad            # gamepad | keyboard | both
+stream_visible: false     # true = overlays show up in NDI/OBS display capture (see TESTING.md, streaming)
 base_speed: 100           # BizHawk speed (percent) restored after speed effects
 max_speed: 1600           # highest speed effects may reach; BizHawk's own limit is 6400 (about 'unthrottled')
 limits: { max_concurrent: 2, max_duration: 60 }

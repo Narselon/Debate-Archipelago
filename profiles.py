@@ -17,6 +17,7 @@ class Profile:
     input: str = "gamepad"             # gamepad | keyboard | both | none
     pad_index: int = 0
     max_speed: int = 1600              # highest BizHawk speed (percent) speed effects may reach
+    stream_visible: bool = False       # overlays visible to NDI/OBS (effects read the emulator window directly)
     base_speed: int = 100              # BizHawk speed (percent) that speed effects return to
     reverse_pad: PadRemap | None = None
     reverse_keys: dict = field(default_factory=dict)
@@ -37,6 +38,7 @@ def load_profile(game: str, directory: str) -> Profile:
             input=data.get("input", "gamepad"),
             pad_index=int(data.get("pad_index", 0)),
             base_speed=int(data.get("base_speed", 100)),
+            stream_visible=bool(data.get("stream_visible", False)),
             max_speed=int(data.get("max_speed", 1600)),
             reverse_pad=pad,
             reverse_keys=rev.get("keys") or {},

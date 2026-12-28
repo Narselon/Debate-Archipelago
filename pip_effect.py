@@ -10,7 +10,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from capture import CaptureLoop
 from delaybuf import DelayBuffer
 from manager import Effect
-from overlay import OverlayWidget, exclude_when_ready
+from overlay import OverlayWidget, exclude_when_ready, stream_visible
 from viewmath import pip_position
 
 log = logging.getLogger("overlay.pip")
@@ -70,7 +70,8 @@ class PipEffect(Effect):
             log.warning("PiP could not be hidden from screen capture; it may show itself where it overlaps the game")
         self._last_sync = time.monotonic()
         self._loop = CaptureLoop(lambda: self._shared["region"], lambda: self._shared["size"],
-                                 self.buf, self.fps, self.mode)
+                                 self.buf, self.fps, self.mode,
+                                 hwnd_fn=(lambda: self._shared["hwnd"]) if stream_visible() else None)
         self._loop.start()
         if self.bounce:                         # the manager ticks at 20 Hz; bouncing needs a smoother clock
             self._t_bounce = time.monotonic()
@@ -111,4 +112,5 @@ class PipEffect(Effect):
         self._place(time.monotonic())
         l, t, rr, b = self.ctx.target.physical()         # physical pixels, for capturing
         self._shared = {"region": (l, t, rr - l, b - t),
-                        "size": (max(1, int((rr - l) * self.scale)), max(1, int((b - t) * self.scale)))}
+                        "size": (max(1, int((rr - l) * self.scale)), max(1, int((b - t) * self.scale))),
+                        "hwnd": self.ctx.target.hwnd() if stream_visible() else None}
