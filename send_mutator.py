@@ -56,7 +56,7 @@ def main():
     ap.add_argument("--slot")
     ap.add_argument("--game", required=True)
     ap.add_argument("--password")
-    ap.add_argument("--profiles", default=str(ROOT / "games"))
+    ap.add_argument("--profiles", default="games")
     ap.add_argument("--list", action="store_true")
     args = ap.parse_args()
 
