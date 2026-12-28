@@ -44,3 +44,28 @@ def load_profile(game: str, directory: str) -> Profile:
             reverse_keys=rev.get("keys") or {},
         )
     raise SystemExit(f"No profile for game {game!r} in {directory!r}")
+
+
+def _norm(name) -> str:
+    s = str(name).strip().lower()
+    return s[len("mutator:"):].strip() if s.startswith("mutator:") else s
+
+
+def find_entry(name, keys):
+    """Match what someone typed to a profile entry. Case and the 'Mutator:' prefix don't matter; an exact match
+    wins, otherwise a unique prefix, otherwise a unique substring ('invert' -> 'Mutator: Invert Colors').
+    Returns (key or None, candidates): several candidates and no key means the name was ambiguous."""
+    n = _norm(name)
+    if not n:
+        return None, []
+    norm = {k: _norm(k) for k in keys}
+    exact = [k for k, v in norm.items() if v == n]
+    if exact:
+        return exact[0], exact
+    for test in (lambda v: v.startswith(n), lambda v: n in v):
+        hits = [k for k, v in norm.items() if test(v)]
+        if len(hits) == 1:
+            return hits[0], hits
+        if hits:
+            return None, hits
+    return None, []

@@ -58,6 +58,10 @@ def main():
         overlay.set_stream_visible(True)
         logging.info("stream-visible mode: overlays are NOT hidden from screen capture, and effects read the "
                      "emulator window directly. Capture the display (or an overlay window) in NDI/OBS.")
+    else:
+        logging.info("normal mode: overlay windows are hidden from screen capture, so NDI/OBS will NOT see them "
+                     "(blinds, zoom, grayscale and invert are the exceptions). To stream them, start with "
+                     "--stream-visible or set stream_visible: true in the profile.")
     ctx = SimpleNamespace(target=Target(profile.process), profile=profile, pad=None, speed=None)
 
     if profile.process.lower().startswith("emuhawk"):     # BizHawk: speed effects talk to a Lua script inside it

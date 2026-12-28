@@ -179,5 +179,6 @@ Real item names must match the YAML. List them with `--test-item "Nope"` (shows 
 | Reverse controls start but nothing changes in the game | the emulator isn't reading the virtual pad. In BizHawk: Config > Controllers, bind every button to the virtual pad (e.g. `X2 DpadUp`) and **clear** the `X1 ...` bindings. Run `python tools/pad_check.py --game $G --reverse` to see which slot is which |
 | `no real controller found` | the pad isn't visible to XInput: plug it in before starting, or use Steam Input / DS4Windows for DualShock and Switch pads. Keyboard players: set `input: keyboard` in the profile |
 
+| Effects look right when started with `--test-item` but not over NDI when started from Archipelago (or the other way round) | stream mode is decided per start of `main.py`, not per effect: the startup log says `stream-visible mode` or `normal mode`. Put `stream_visible: true` in the profile so every start uses it |
 | Effects visible locally but not over NDI/OBS | overlays are hidden from capture by default; see section 4c (`stream_visible: true`, and capture the display rather than only the emulator window) |
 | `got no usable picture from the emulator window` | stream mode can't read the emulator (not running, wrong `window_match.process`, or it renders in a way PrintWindow can't read): run `tools/window_capture_check.py` |

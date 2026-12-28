@@ -67,8 +67,13 @@ def main():
         return
     if not (args.server and args.slot):
         ap.error("--server and --slot are required to send")
-    if args.mutator.lower() not in (k.lower() for k in profile.effects):
-        print(f"warning: {args.mutator!r} is not in the profile; known: {', '.join(profile.effects)}")
+    from profiles import find_entry
+    key, candidates = find_entry(args.mutator, profile.effects)
+    if key is None:
+        print(f"warning: {args.mutator!r} {'matches several' if candidates else 'is not in the profile'}; "
+              f"{'candidates' if candidates else 'known'}: {', '.join(candidates or profile.effects)}")
+    elif key != args.mutator:
+        print(f"({args.mutator!r} -> {key!r})")
     ok = asyncio.run(send_mutator(args.server, args.slot, args.game, args.password, args.mutator))
     print("sent" if ok else "could not send")
 

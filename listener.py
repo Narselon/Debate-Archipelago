@@ -11,6 +11,8 @@ from pathlib import Path
 
 import websockets
 
+from profiles import find_entry
+
 log = logging.getLogger("overlay.ap")
 AP_VERSION = {"major": 0, "minor": 6, "build": 0, "class": "Version"}  # bump to match your server if refused
 
@@ -26,7 +28,6 @@ class APListener:
         self.item_names: dict[int, str] = {}
         self._pending: list[tuple[int, list]] = []
         self._last: int | None = None
-        self._by_lower = {k.lower(): k for k in profile.effects}
 
     async def run(self):
         delay = 2
@@ -96,9 +97,12 @@ class APListener:
         if "TrapOverlay" not in (msg.get("tags") or []):
             return
         name = (msg.get("data") or {}).get("mutator")
-        key = self._by_lower.get(str(name).lower()) if name else None
+        key, candidates = find_entry(name, self.profile.effects)
         if key is None:
-            log.warning("bounce asked for unknown mutator %r (known: %s)", name, ", ".join(self.profile.effects))
+            if candidates:
+                log.warning("bounce asked for %r, which matches several mutators: %s", name, ", ".join(candidates))
+            else:
+                log.warning("bounce asked for unknown mutator %r (known: %s)", name, ", ".join(self.profile.effects))
             return
         entry = self.profile.effects[key]
         params = {k: v for k, v in entry.items() if k != "effect"} | {"item": key}
