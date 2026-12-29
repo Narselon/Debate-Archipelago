@@ -1,5 +1,6 @@
 import asyncio
 
+import pytest
 import websockets
 
 from fake_server import FakeAP
@@ -111,3 +112,58 @@ def test_profile_entries_the_server_cannot_send_are_reported(tmp_path, caplog):
         asyncio.run(run())
     text = " ".join(r.getMessage() for r in caplog.records)
     assert "mutator(s) are not items" in text and "send_mutator.py" in text
+
+
+def test_a_password_refusal_says_what_to_do():
+    from listener import describe_refusal
+    from send_mutator import send_mutator
+
+    assert "--password" in describe_refusal(["InvalidPassword"])
+    assert "--slot" in describe_refusal(["InvalidSlot"])
+    assert "refused" in describe_refusal(["SomethingNew"])
+
+    async def run():
+        fake = FakeAP(GAME, NAMES, password="hunter2")
+        async with websockets.serve(fake.handler, "127.0.0.1", 0) as server:
+            url = f"ws://127.0.0.1:{port_of(server)}"
+            with pytest.raises(RuntimeError, match="--password"):
+                await send_mutator(url, "Jon", GAME, None, BLINDS)
+            assert await send_mutator(url, "Jon", GAME, "hunter2", BLINDS)
+    asyncio.run(run())
+
+
+def test_connection_errors_are_explained():
+    import socket
+    from listener import describe_connection_error as d
+    assert "nothing is listening" in d(ConnectionRefusedError(), "archipelago.gg:49621")
+    assert "CURRENT address" in d(ConnectionRefusedError(), "archipelago.gg:49621")
+    assert "can't find the host" in d(socket.gaierror(11001, "getaddrinfo failed"), "nope.example:1")
+    assert "timed out" in d(TimeoutError(), "x:1")
+    assert d(RuntimeError("the server refused the connection: InvalidPassword"), "x:1").startswith("the server refused")
+
+
+def test_repeated_connection_failures_are_logged_once_then_occasionally(monkeypatch, caplog):
+    import listener as listener_mod
+    real_sleep = asyncio.sleep
+
+    async def fast(_delay):
+        await real_sleep(0)
+    monkeypatch.setattr(listener_mod.asyncio, "sleep", fast)
+
+    attempts = []
+
+    async def run():
+        l = make_listener(1, [], "state_unused")
+        async def boom():
+            attempts.append(1)
+            if len(attempts) > 25:
+                raise asyncio.CancelledError()
+            raise ConnectionRefusedError()
+        l._connect = boom
+        with pytest.raises(asyncio.CancelledError):
+            await l.run()
+    with caplog.at_level("DEBUG", logger="overlay.ap"):
+        asyncio.run(run())
+    warnings = [r for r in caplog.records if r.levelname == "WARNING"]
+    assert len(warnings) == 3                                  # attempts 1, 10 and 20 out of 25
+    assert "attempt 1," in warnings[0].getMessage() and "nothing is listening" in warnings[0].getMessage()

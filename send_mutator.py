@@ -14,10 +14,12 @@ from pathlib import Path
 
 import websockets
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
+if not (ROOT / "games").exists():      # saved in tools/ rather than next to main.py
+    ROOT = ROOT.parent
 sys.path.insert(0, str(ROOT))
 
-from listener import AP_VERSION  # noqa: E402
+from listener import AP_VERSION, describe_refusal  # noqa: E402
 
 
 async def _talk(ws, slot, game, password, name) -> bool:
@@ -29,7 +31,7 @@ async def _talk(ws, slot, game, password, name) -> bool:
                                            "uuid": str(uuid.uuid4()), "version": AP_VERSION, "items_handling": 0,
                                            "tags": ["TrapOverlay"], "slot_data": False}]))
             elif cmd == "ConnectionRefused":
-                raise RuntimeError(f"server refused connection: {msg.get('errors')}")
+                raise RuntimeError(describe_refusal(msg.get("errors")))
             elif cmd == "Connected":
                 await ws.send(json.dumps([{"cmd": "Bounce", "tags": ["TrapOverlay"], "data": {"mutator": name}}]))
                 await asyncio.sleep(0.3)             # let the server relay it before we hang up
@@ -74,7 +76,14 @@ def main():
               f"{'candidates' if candidates else 'known'}: {', '.join(candidates or profile.effects)}")
     elif key != args.mutator:
         print(f"({args.mutator!r} -> {key!r})")
-    ok = asyncio.run(send_mutator(args.server, args.slot, args.game, args.password, args.mutator))
+    try:
+        ok = asyncio.run(send_mutator(args.server, args.slot, args.game, args.password, args.mutator))
+    except RuntimeError as e:
+        sys.exit(f"error: {e}")
+    except (asyncio.TimeoutError, TimeoutError):
+        sys.exit("error: timed out waiting for the server")
+    except (OSError, websockets.exceptions.WebSocketException) as e:
+        sys.exit(f"error: could not reach the server ({e}). Is it running, and is --server right?")
     print("sent" if ok else "could not send")
 
 

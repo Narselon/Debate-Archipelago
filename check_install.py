@@ -6,7 +6,9 @@ import importlib
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
+if not (ROOT / "games").exists():      # saved in tools/ rather than next to main.py
+    ROOT = ROOT.parent
 sys.path.insert(0, str(ROOT))
 
 FILES = ["main.py", "listener.py", "manager.py", "profiles.py", "target.py", "effects.py", "colorfx.py",

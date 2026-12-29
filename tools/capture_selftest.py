@@ -10,7 +10,8 @@ if sys.platform != "win32":
     print("Windows only.")
     sys.exit(0)
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+_here = Path(__file__).resolve().parent
+sys.path.insert(0, str(_here if (_here / "games").exists() else _here.parent))
 
 import mss  # noqa: E402
 from PySide6.QtGui import QColor, QPainter  # noqa: E402

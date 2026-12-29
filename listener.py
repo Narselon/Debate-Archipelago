@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import re
+import socket
 import uuid
 from pathlib import Path
 
@@ -15,6 +16,32 @@ from profiles import find_entry
 
 log = logging.getLogger("overlay.ap")
 AP_VERSION = {"major": 0, "minor": 6, "build": 0, "class": "Version"}  # bump to match your server if refused
+
+
+REFUSAL_HELP = {
+    "InvalidPassword": "the room has a password: add --password <password> (the one players join with)",
+    "InvalidSlot": "no slot with that name on this server (names are case-sensitive): check --slot",
+    "InvalidGame": "that slot plays a different game: check --game (use the exact game name)",
+    "IncompatibleVersion": "the server wants a different client version: change AP_VERSION in listener.py",
+}
+
+
+def describe_refusal(errors) -> str:
+    parts = [f"{e} - {REFUSAL_HELP.get(e, 'see the Archipelago network protocol docs')}" for e in (errors or ["unknown"])]
+    return "the server refused the connection: " + "; ".join(parts)
+
+
+def describe_connection_error(exc, server: str) -> str:
+    """Turn a low-level connection error into something a person can act on."""
+    if isinstance(exc, ConnectionRefusedError) or getattr(exc, "winerror", None) == 1225:
+        return (f"nothing is listening at {server} (connection refused). If this is an archipelago.gg room, it "
+                "has probably closed or restarted: open the room page and use its CURRENT address and port. If "
+                "you host the server yourself, start it first (localhost:38281 by default).")
+    if isinstance(exc, socket.gaierror):
+        return f"can't find the host in {server!r}: check the spelling of --server"
+    if isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
+        return f"timed out reaching {server}: is it online, and is a firewall blocking it?"
+    return str(exc) or exc.__class__.__name__
 
 
 class APListener:
@@ -30,13 +57,21 @@ class APListener:
         self._last: int | None = None
 
     async def run(self):
-        delay = 2
+        log.info("connecting to %s as slot %r (%s)", self.server, self.slot, self.game)
+        delay, fails, last = 2, 0, None
         while True:
             try:
                 await self._connect()
-                delay = 2
+                delay, fails = 2, 0
+                log.info("connection closed; reconnecting")
             except Exception as e:
-                log.warning("connection problem: %s", e)
+                fails += 1
+                text = describe_connection_error(e, self.server)
+                if fails == 1 or text != last or fails % 10 == 0:    # explain once, then stay quiet
+                    log.warning("cannot connect (attempt %d, retrying every %ds): %s", fails, delay, text)
+                else:
+                    log.debug("cannot connect (attempt %d): %s", fails, text)
+                last = text
             await asyncio.sleep(delay)
             delay = min(delay * 2, 30)
 
@@ -66,7 +101,7 @@ class APListener:
                          "items_handling": 0b111, "tags": ["TrapOverlay"], "slot_data": False},
                     ]))
                 elif cmd == "ConnectionRefused":
-                    raise RuntimeError(f"server refused connection: {msg.get('errors')}")
+                    raise RuntimeError(describe_refusal(msg.get("errors")))
                 elif cmd == "Connected":
                     log.info("connected to slot %s", self.slot)
                 elif cmd == "DataPackage":

@@ -15,7 +15,9 @@ if sys.platform != "win32":
     print("Windows only.")
     sys.exit(0)
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
+if not (ROOT / "games").exists():      # saved in tools/ rather than next to main.py
+    ROOT = ROOT.parent
 sys.path.insert(0, str(ROOT))
 
 from inputs import GamepadProxy, _State, _xinput, connected_slots  # noqa: E402
